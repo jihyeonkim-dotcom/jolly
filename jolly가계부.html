@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<title>내 가계부</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f5;
+    --bg3: #eeeeee;
+    --text: #111111;
+    --text2: #666666;
+    --text3: #999999;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.2);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --income: #1D9E75;
+    --expense: #D85A30;
+    --saving: #378ADD;
+    --income-bg: #E1F5EE;
+    --income-text: #085041;
+    --expense-bg: #FAECE7;
+    --expense-text: #712B13;
+    --saving-bg: #E6F1FB;
+    --saving-text: #0C447C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --bg2: #252525;
+      --bg3: #2f2f2f;
+      --text: #f0f0f0;
+      --text2: #aaaaaa;
+      --text3: #777777;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --income-bg: #0d3326;
+      --income-text: #5DCAA5;
+      --expense-bg: #3a1a0e;
+      --expense-text: #F0997B;
+      --saving-bg: #0d2340;
+      --saving-text: #85B7EB;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .topbar {
+    background: #111;
+    color: #fff;
+    padding: env(safe-area-inset-top, 0px) 16px 12px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 16px; font-weight: 600; }
+  .topbar-sub { font-size: 11px; opacity: .6; margin-top: 1px; }
+  .topbar-right { font-size: 12px; opacity: .85; text-align: right; }
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 80px;
+  }
+  .section {
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .sec-lbl {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .asset-big { font-size: 26px; font-weight: 700; color: var(--text); }
+  .pos { color: var(--income); }
+  .neg { color: var(--expense); }
+  .blu { color: var(--saving); }
+  .acc-card {
+    background: var(--bg2);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    margin-bottom: 6px;
+  }
+  .acc-row-top { display: flex; justify-content: space-between; align-items: center; }
+  .acc-name { font-size: 12px; color: var(--text2); }
+  .acc-amt { font-size: 16px; font-weight: 600; color: var(--text); }
+  .acc-history-btn {
+    font-size: 10px;
+    color: var(--text3);
+    cursor: pointer;
+    padding: 3px 8px;
+    border: 0.5px solid var(--border);
+    border-radius: 4px;
+    margin-top: 6px;
+    display: inline-block;
+    background: var(--bg);
+  }
+  .add-acc {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .add-acc span { font-size: 12px; color: var(--text2); }
+  .three-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; }
+  .stat-card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-lbl { font-size: 10px; color: var(--text2); margin-bottom: 4px; }
+  .stat-val { font-size: 13px; font-weight: 600; }
+  .tx-list { display: flex; flex-direction: column; gap: 5px; }
+  .tx-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .tx-left { display: flex; align-items: center; gap: 10px; }
+  .tx-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .tx-cat { font-size: 10px; color: var(--text2); }
+  .tx-name { font-size: 13px; font-weight: 500; color: var(--text); margin-top: 1px; }
+  .tx-amt { font-size: 13px; font-weight: 600; }
+  .tx-meta { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .badge-acc {
+    font-size: 9px; padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    color: var(--text2);
+    margin-left: 4px;
+  }
+  .bottom-nav {
+    display: flex;
+    border-top: 0.5px solid var(--border);
+    padding: 8px 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; cursor: pointer; padding: 2px 0;
+  }
+  .nav-icon { width: 24px; height: 24px; border-radius: 6px; background: var(--border); }
+  .nav-icon.on { background: #111; }
+  @media (prefers-color-scheme: dark) { .nav-icon.on { background: #fff; } }
+  .nav-lbl { font-size: 10px; color: var(--text2); }
+  .nav-lbl.on { color: var(--text); font-weight: 600; }
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip {
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    color: var(--text2); cursor: pointer;
+    background: transparent;
+  }
+  .chip.on { background: #111; color: #fff; border-color: #111; }
+  @media (prefers-color-scheme: dark) { .chip.on { background: #fff; color: #111; border-color: #fff; } }
+  .month-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .mo-cell {
+    background: var(--bg2); border-radius: 8px;
+    padding: 8px 4px; text-align: center; cursor: pointer;
+  }
+  .mo-cell.on { background: #111; }
+  @media (prefers-color-scheme: dark) { .mo-cell.on { background: #fff; } }
+  .mo-lbl { font-size: 12px; color: var(--text2); }
+  .mo-cell.on .mo-lbl { color: #fff; }
+  @media (prefers-color-scheme: dark) { .mo-cell.on .mo-lbl { color: #111; } }
+  .mo-dot-row { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+  .mo-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .rm-wrap { display: flex; gap: 3px; }
+  .rm-col { flex: 1; cursor: pointer; }
+  .rm-lbl { font-size: 9px; color: var(--text2); text-align: center; margin-bottom: 3px; }
+  .bar-bg { height: 14px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-bottom: 2px; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .legend-row { display: flex; gap: 12px; margin-bottom: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .modal-bg {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.55);
+    display: flex; align-items: flex-end; justify-content: center;
+    z-index: 50;
+  }
+  .modal {
+    background: var(--bg);
+    border-radius: 16px 16px 0 0;
+    padding: 20px 16px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 11px; color: var(--text2); font-weight: 600; letter-spacing: .03em; }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--saving); }
+  .type-btns { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 14px; }
+  .type-btn {
+    padding: 10px; border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    text-align: center;
+    background: var(--bg2); color: var(--text2);
+    font-family: inherit;
+  }
+  .type-btn.sel-income { background: var(--income-bg); color: var(--income-text); border-color: var(--income); }
+  .type-btn.sel-expense { background: var(--expense-bg); color: var(--expense-text); border-color: var(--expense); }
+  .type-btn.sel-saving { background: var(--saving-bg); color: var(--saving-text); border-color: var(--saving); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-cancel {
+    flex: 1; padding: 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    font-size: 14px; cursor: pointer;
+    background: transparent; color: var(--text2);
+    font-family: inherit;
+  }
+  .btn-save {
+    flex: 2; padding: 12px; border: none;
+    border-radius: var(--radius);
+    font-size: 14px; cursor: pointer;
+    background: #111; color: #fff;
+    font-weight: 600; font-family: inherit;
+  }
+  @media (prefers-color-scheme: dark) { .btn-save { background: #fff; color: #111; } }
+  .fab {
+    position: absolute; bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    right: 16px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #111; color: #fff;
+    font-size: 26px; display: flex;
+    align-items: center; justify-content: center;
+    cursor: pointer; border: none;
+    font-family: inherit; line-height: 1; z-index: 10;
+    box-shadow: 0 2px 12px rgba(0,0,0,.25);
+  }
+  @media (prefers-color-scheme: dark) { .fab { background: #fff; color: #111; } }
+  .progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 2px; }
+  .acc-select-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius); border: 0.5px solid var(--border2);
+    cursor: pointer; background: var(--bg2); margin-bottom: 5px;
+  }
+  .acc-select-row.sel { border-color: var(--saving); background: var(--saving-bg); }
+  .acc-select-radio {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid var(--border2); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .acc-select-radio.on { border-color: var(--saving); background: var(--saving); }
+  .acc-select-radio.on::after { content:''; width:6px; height:6px; border-radius:50%; background:#fff; }
+  .acc-select-name { font-size: 13px; color: var(--text); flex: 1; }
+  .acc-select-bal { font-size: 11px; color: var(--text2); }
+  .toast {
+    position: absolute;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,.85); color: #fff;
+    font-size: 12px; padding: 8px 18px;
+    border-radius: 20px; z-index: 100;
+    white-space: nowrap; opacity: 0;
+    transition: opacity .3s; pointer-events: none;
+  }
+  .empty { text-align: center; padding: 24px; font-size: 13px; color: var(--text3); }
+  .del-btn {
+    font-size: 13px; color: var(--text3);
+    cursor: pointer; padding: 4px 8px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">내 가계부</div>
+      <div class="topbar-sub" id="topbar-sub">2025년</div>
+    </div>
+    <div class="topbar-right">총 <span id="topbar-asset" style="font-weight:700">0</span>원</div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="bottom-nav" id="bottom-nav"></div>
+  <button class="fab" id="fab" onclick="showAddTx(null)">+</button>
+  <div id="modal-area"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const CATS={
+  income:['급여','부업','용돈','이자','기타수입'],
+  expense:['식비','주거','교통','통신','의료','쇼핑','문화','구독','기타지출'],
+  saving:['적금','투자','비상금','연금','기타저축']
+};
+const TYPE_LABEL={income:'수입',expense:'지출',saving:'저축'};
+const TYPE_COLOR={income:'#1D9E75',expense:'#D85A30',saving:'#378ADD'};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('kgb_state');
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return null;
+}
+function saveState() {
+  try { localStorage.setItem('kgb_state', JSON.stringify({accounts:state.accounts,transactions:state.transactions})); } catch(e) {}
+}
+
+let saved = loadState();
+let state = {
+  tab: 'home',
+  selectedMonth: new Date().getMonth(),
+  txFilter: 'all',
+  accounts: saved ? saved.accounts : [
+    {id:1, name:'주거래 통장', balance:8200000, initBalance:8200000},
+    {id:2, name:'저축 통장', balance:3500000, initBalance:3500000},
+    {id:3, name:'비상금 통장', balance:750000, initBalance:750000}
+  ],
+  transactions: saved ? saved.transactions : [
+    {id:101,type:'income',cat:'급여',name:'4월 월급',amount:3200000,month:3,day:1,accId:1},
+    {id:102,type:'expense',cat:'주거',name:'월세',amount:700000,month:3,day:2,accId:1},
+    {id:103,type:'saving',cat:'적금',name:'정기 적금',amount:500000,month:3,day:3,accId:1,toAccId:2},
+    {id:104,type:'expense',cat:'식비',name:'마트 장보기',amount:45000,month:3,day:5,accId:1},
+    {id:105,type:'expense',cat:'교통',name:'교통카드',amount:50000,month:3,day:6,accId:1},
+    {id:106,type:'income',cat:'급여',name:'3월 월급',amount:3200000,month:2,day:1,accId:1},
+    {id:107,type:'expense',cat:'식비',name:'외식',amount:80000,month:2,day:8,accId:1},
+    {id:108,type:'saving',cat:'적금',name:'정기 적금',amount:500000,month:2,day:3,accId:1,toAccId:2},
+  ]
+};
+
+function recompute() {
+  state.accounts.forEach(a => {
+    let b = a.initBalance;
+    state.transactions.forEach(t => {
+      if(t.type==='income' && t.accId===a.id) b+=t.amount;
+      if((t.type==='expense'||t.type==='saving') && t.accId===a.id) b-=t.amount;
+      if(t.type==='saving' && t.toAccId===a.id) b+=t.amount;
+    });
+    a.balance = b;
+  });
+}
+recompute();
+
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const totalAsset = () => state.accounts.reduce((s,a)=>s+a.balance, 0);
+const txOfMonth = m => state.transactions.filter(t=>t.month===m);
+const sumByType = (txs,type) => txs.filter(t=>t.type===type).reduce((s,t)=>s+t.amount,0);
+const accName = id => { const a=state.accounts.find(a=>a.id===id); return a?a.name:''; };
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>{ t.style.opacity='0'; }, 2000);
+}
+
+function render() {
+  document.getElementById('topbar-asset').textContent = fmt(totalAsset());
+  const tabs=[{id:'home',lbl:'홈'},{id:'roadmap',lbl:'로드맵'},{id:'monthly',lbl:'월별'},{id:'assets',lbl:'자산'}];
+  document.getElementById('bottom-nav').innerHTML = tabs.map(t=>`
+    <div class="nav-item" onclick="setTab('${t.id}')">
+      <div class="nav-icon ${state.tab===t.id?'on':''}"></div>
+      <span class="nav-lbl ${state.tab===t.id?'on':''}">${t.lbl}</span>
+    </div>`).join('');
+  if(state.tab==='home') renderHome();
+  else if(state.tab==='roadmap') renderRoadmap();
+  else if(state.tab==='monthly') renderMonthly();
+  else renderAssets();
+}
+function setTab(t){ state.tab=t; render(); }
+
+function txRow(t, showDel) {
+  const color = TYPE_COLOR[t.type];
+  const sign = t.type==='income' ? '+' : '-';
+  const cls = t.type==='income' ? 'pos' : t.type==='expense' ? 'neg' : 'blu';
+  const badge = t.accId ? `<span class="badge-acc">${accName(t.accId)}</span>` : '';
+  const toBadge = (t.type==='saving'&&t.toAccId) ? `<span style="font-size:9px;color:var(--saving)"> → ${accName(t.toAccId)}</span>` : '';
+  const delBtn = showDel ? `<span class="del-btn" onclick="deleteTx(${t.id})">✕</span>` : '';
+  return `<div class="tx-row">
+    <div class="tx-left">
+      <div class="tx-dot" style="background:${color}"></div>
+      <div>
+        <div class="tx-cat">${TYPE_LABEL[t.type]} · ${t.cat}${badge}${toBadge}</div>
+        <div class="tx-name">${t.name}</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <div style="text-align:right">
+        <div class="tx-amt ${cls}">${sign}${fmt(t.amount)}원</div>
+        <div class="tx-meta">${t.day}일</div>
+      </div>
+      ${delBtn}
+    </div>
+  </div>`;
+}
+
+function renderHome() {
+  document.getElementById('topbar-title').textContent = '내 가계부';
+  document.getElementById('topbar-sub').textContent = `2025년 ${MONTHS[state.selectedMonth]}`;
+  const txs = txOfMonth(state.selectedMonth);
+  const inc=sumByType(txs,'income'), exp=sumByType(txs,'expense'), sav=sumByType(txs,'saving');
+  const recent = [...txs].sort((a,b)=>b.day-a.day).slice(0,5);
+  document.getElementById('content').innerHTML = `
+    <div class="section">
+      <div class="sec-lbl">현재 총 자산</div>
+      <div class="asset-big">${fmt(totalAsset())}원</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+        ${state.accounts.map(a=>`
+          <div class="acc-card">
+            <div class="acc-row-top">
+              <span class="acc-name">${a.name}</span>
+              <span class="acc-amt">${fmt(a.balance)}원</span>
+            </div>
+            <span class="acc-history-btn" onclick="showAccHistory(${a.id})">이체내역 보기</span>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">${MONTHS[state.selectedMonth]} 현황</div>
+      <div class="three-grid">
+        <div class="stat-card"><div class="stat-lbl">수입</div><div class="stat-val pos">${fmt(inc)}</div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--income)"></div></div></div>
+        <div class="stat-card"><div class="stat-lbl">지출</div><div class="stat-val neg">${fmt(exp)}</div><div class="progress-bar"><div class="progress-fill" style="width:${inc?Math.min(100,Math.round(exp/inc*100)):0}%;background:var(--expense)"></div></div></div>
+        <div class="stat-card"><div class="stat-lbl">저축</div><div class="stat-val blu">${fmt(sav)}</div><div class="progress-bar"><div class="progress-fill" style="width:${inc?Math.min(100,Math.round(sav/inc*100)):0}%;background:var(--saving)"></div></div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">최근 내역</div>
+      <div class="tx-list">${recent.length ? recent.map(t=>txRow(t,false)).join('') : '<div class="empty">내역이 없습니다</div>'}</div>
+    </div>`;
+}
+
+function renderRoadmap() {
+  document.getElementById('topbar-title').textContent = '연간 로드맵';
+  document.getElementById('topbar-sub').textContent = '2025년';
+  const maxVal = Math.max(...Array.from({length:12},(_,i)=>sumByType(txOfMonth(i),'income')), 1);
+  const yi=sumByType(state.transactions,'income'), ye=sumByType(state.transactions,'expense'), ys=sumByType(state.transactions,'saving');
+  document.getElementById('content').innerHTML = `
+    <div class="section">
+      <div class="sec-lbl">연간 합계</div>
+      <div class="three-grid">
+        <div class="stat-card"><div class="stat-lbl">총 수입</div><div class="stat-val pos" style="font-size:12px">${fmt(yi)}</div></div>
+        <div class="stat-card"><div class="stat-lbl">총 지출</div><div class="stat-val neg" style="font-size:12px">${fmt(ye)}</div></div>
+        <div class="stat-card"><div class="stat-lbl">총 저축</div><div class="stat-val blu" style="font-size:12px">${fmt(ys)}</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">월별 흐름</div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--income)"></div>수입</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--expense)"></div>지출</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--saving)"></div>저축</div>
+      </div>
+      <div class="rm-wrap">
+        ${Array.from({length:12},(_,i)=>{
+          const txs=txOfMonth(i);
+          const inc=sumByType(txs,'income'),exp=sumByType(txs,'expense'),sav=sumByType(txs,'saving');
+          const pct=v=>Math.round(v/maxVal*100);
+          const has=txs.length>0;
+          return `<div class="rm-col" onclick="goMonthDetail(${i})">
+            <div class="rm-lbl">${i+1}</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct(inc)}%;background:var(--income);opacity:${has?1:.2}"></div></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct(exp)}%;background:var(--expense);opacity:${has?1:.2}"></div></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct(sav)}%;background:var(--saving);opacity:${has?1:.2}"></div></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">월 선택</div>
+      <div class="month-grid">
+        ${Array.from({length:12},(_,i)=>{
+          const has=txOfMonth(i).length>0;
+          return `<div class="mo-cell ${state.selectedMonth===i?'on':''}" onclick="goMonthDetail(${i})">
+            <div class="mo-lbl">${MONTHS[i]}</div>
+            ${has?`<div class="mo-dot-row"><div class="mo-dot" style="background:var(--income)"></div><div class="mo-dot" style="background:var(--expense)"></div></div>`:`<div style="height:8px"></div>`}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+function goMonthDetail(m){ state.selectedMonth=m; state.tab='monthly'; state.txFilter='all'; render(); }
+
+function renderMonthly() {
+  document.getElementById('topbar-title').textContent = `${MONTHS[state.selectedMonth]} 상세`;
+  document.getElementById('topbar-sub').textContent = '2025년';
+  const txs=txOfMonth(state.selectedMonth);
+  const inc=sumByType(txs,'income'),exp=sumByType(txs,'expense'),sav=sumByType(txs,'saving');
+  const filtered=[...txs].filter(t=>state.txFilter==='all'||t.type===state.txFilter).sort((a,b)=>b.day-a.day);
+  document.getElementById('content').innerHTML = `
+    <div class="section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:20px;color:var(--text2);cursor:pointer;padding:4px 10px" onclick="prevMonth()">◀</div>
+        <div style="font-size:15px;font-weight:600">${MONTHS[state.selectedMonth]}</div>
+        <div style="font-size:20px;color:var(--text2);cursor:pointer;padding:4px 10px" onclick="nextMonth()">▶</div>
+      </div>
+      <div class="three-grid">
+        <div class="stat-card"><div class="stat-lbl">수입</div><div class="stat-val pos">${fmt(inc)}</div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--income)"></div></div></div>
+        <div class="stat-card"><div class="stat-lbl">지출</div><div class="stat-val neg">${fmt(exp)}</div><div class="progress-bar"><div class="progress-fill" style="width:${inc?Math.min(100,Math.round(exp/inc*100)):0}%;background:var(--expense)"></div></div></div>
+        <div class="stat-card"><div class="stat-lbl">저축</div><div class="stat-val blu">${fmt(sav)}</div><div class="progress-bar"><div class="progress-fill" style="width:${inc?Math.min(100,Math.round(sav/inc*100)):0}%;background:var(--saving)"></div></div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="chip-row">
+        ${[['all','전체'],['income','수입'],['expense','지출'],['saving','저축']].map(([v,l])=>
+          `<div class="chip ${state.txFilter===v?'on':''}" onclick="setFilter('${v}')">${l}</div>`).join('')}
+      </div>
+      <div class="tx-list">
+        ${filtered.length ? filtered.map(t=>txRow(t,true)).join('') : '<div class="empty">내역이 없습니다</div>'}
+      </div>
+    </div>`;
+}
+function prevMonth(){ if(state.selectedMonth>0){ state.selectedMonth--; render(); } }
+function nextMonth(){ if(state.selectedMonth<11){ state.selectedMonth++; render(); } }
+function setFilter(f){ state.txFilter=f; render(); }
+function deleteTx(id){
+  state.transactions = state.transactions.filter(t=>t.id!==id);
+  recompute(); saveState(); showToast('내역을 삭제했습니다'); render();
+}
+
+function renderAssets() {
+  document.getElementById('topbar-title').textContent = '내 자산';
+  document.getElementById('topbar-sub').textContent = '통장 · 계좌 관리';
+  document.getElementById('content').innerHTML = `
+    <div class="section">
+      <div class="sec-lbl">총 자산</div>
+      <div class="asset-big" style="margin-bottom:12px">${fmt(totalAsset())}원</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${state.accounts.map(a=>`
+          <div class="acc-card">
+            <div class="acc-row-top">
+              <span class="acc-name">${a.name}</span>
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="acc-amt">${fmt(a.balance)}원</span>
+                <span onclick="editAcc(${a.id})" style="font-size:12px;color:var(--text2);cursor:pointer">수정</span>
+                <span onclick="deleteAcc(${a.id})" style="font-size:12px;color:var(--expense);cursor:pointer">삭제</span>
+              </div>
+            </div>
+            <span class="acc-history-btn" onclick="showAccHistory(${a.id})">이체내역 보기</span>
+          </div>`).join('')}
+        <div class="add-acc" onclick="showAddAcc()">
+          <span style="font-size:20px;color:var(--text2)">+</span>
+          <span>통장 추가</span>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-lbl">빠른 추가</div>
+      <div class="three-grid">
+        <div onclick="showAddTx('income')" style="background:var(--income-bg);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--income-text)">+ 수입</div>
+        <div onclick="showAddTx('expense')" style="background:var(--expense-bg);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--expense-text)">+ 지출</div>
+        <div onclick="showAddTx('saving')" style="background:var(--saving-bg);border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--saving-text)">+ 저축</div>
+      </div>
+    </div>`;
+}
+
+function deleteAcc(id) {
+  if(state.accounts.length<=1){ showToast('통장은 최소 1개 필요합니다'); return; }
+  state.accounts = state.accounts.filter(a=>a.id!==id);
+  state.transactions = state.transactions.map(t=>{
+    const n={...t};
+    if(n.accId===id) n.accId=null;
+    if(n.toAccId===id) n.toAccId=null;
+    return n;
+  });
+  recompute(); saveState(); showToast('통장을 삭제했습니다'); render();
+}
+function editAcc(id) {
+  const acc = state.accounts.find(a=>a.id===id);
+  if(!acc) return;
+  showModal(`
+    <div class="modal-title">통장 수정</div>
+    <div class="field"><label>통장 이름</label><input id="m-name" value="${acc.name}"></div>
+    <div class="field"><label>초기 잔액 (원)</label><input type="number" id="m-bal" value="${acc.initBalance}"></div>
+    <div class="btn-row">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-save" onclick="saveAcc(${id})">저장</button>
+    </div>`);
+}
+function saveAcc(id) {
+  const name=document.getElementById('m-name').value.trim();
+  const bal=parseInt(document.getElementById('m-bal').value)||0;
+  if(!name){ showToast('이름을 입력해주세요'); return; }
+  const acc=state.accounts.find(a=>a.id===id);
+  if(acc){ acc.name=name; acc.initBalance=bal; }
+  recompute(); saveState(); closeModal(); render();
+}
+function showAddAcc() {
+  showModal(`
+    <div class="modal-title">통장 추가</div>
+    <div class="field"><label>통장 이름</label><input id="m-name" placeholder="예) 급여 통장"></div>
+    <div class="field"><label>현재 잔액 (원)</label><input type="number" id="m-bal" placeholder="0"></div>
+    <div class="btn-row">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-save" onclick="doAddAcc()">추가</button>
+    </div>`);
+}
+function doAddAcc() {
+  const name=document.getElementById('m-name').value.trim();
+  const bal=parseInt(document.getElementById('m-bal').value)||0;
+  if(!name){ showToast('이름을 입력해주세요'); return; }
+  state.accounts.push({id:Date.now(), name, balance:bal, initBalance:bal});
+  recompute(); saveState(); closeModal(); render();
+}
+
+function showAccHistory(id) {
+  const acc = state.accounts.find(a=>a.id===id);
+  if(!acc) return;
+  const txs = state.transactions.filter(t=>t.accId===id||t.toAccId===id)
+    .sort((a,b)=>(a.month*100+a.day)-(b.month*100+b.day));
+  let runBal = acc.initBalance;
+  const rows = txs.map(t=>{
+    let delta=0, sign='';
+    if(t.type==='income'&&t.accId===id){ delta=t.amount; sign='+'; }
+    else if((t.type==='expense'||t.type==='saving')&&t.accId===id){ delta=-t.amount; sign='-'; }
+    else if(t.type==='saving'&&t.toAccId===id){ delta=t.amount; sign='+'; }
+    runBal+=delta;
+    const cls=delta>0?'pos':'neg';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border)">
+      <div>
+        <div style="font-size:13px;font-weight:500">${t.name}</div>
+        <div style="font-size:10px;color:var(--text2)">${MONTHS[t.month]} ${t.day}일 · ${TYPE_LABEL[t.type]}${t.toAccId===id?` (${accName(t.accId)}에서)`:''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="${cls}" style="font-size:13px;font-weight:600">${sign}${fmt(Math.abs(delta))}원</div>
+        <div style="font-size:10px;color:var(--text3)">잔액 ${fmt(runBal)}원</div>
+      </div>
+    </div>`;
+  }).join('');
+  showModal(`
+    <div class="modal-title">${acc.name}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0 12px;border-bottom:0.5px solid var(--border);margin-bottom:10px">
+      <span style="font-size:12px;color:var(--text2)">현재 잔액</span>
+      <span style="font-size:16px;font-weight:700">${fmt(acc.balance)}원</span>
+    </div>
+    ${txs.length ? rows : '<div class="empty">이체 내역이 없습니다</div>'}
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn-save" onclick="closeModal()">닫기</button>
+    </div>`);
+}
+
+function showAddTx(defaultType) {
+  let selType = defaultType||'expense';
+  let selAccId = state.accounts[0]?.id||null;
+  let selToAccId = null;
+
+  function buildModal() {
+    const accOpts = state.accounts.map(a=>`
+      <div class="acc-select-row ${selAccId===a.id?'sel':''}" onclick="__selAcc(${a.id})">
+        <div class="acc-select-radio ${selAccId===a.id?'on':''}"></div>
+        <span class="acc-select-name">${a.name}</span>
+        <span class="acc-select-bal">${fmt(a.balance)}원</span>
+      </div>`).join('');
+    const toAccOpts = selType==='saving' ? `
+      <div class="field">
+        <label>입금 통장 (저축 대상)</label>
+        ${state.accounts.filter(a=>a.id!==selAccId).map(a=>`
+          <div class="acc-select-row ${selToAccId===a.id?'sel':''}" onclick="__selToAcc(${a.id})" style="margin-bottom:5px">
+            <div class="acc-select-radio ${selToAccId===a.id?'on':''}"></div>
+            <span class="acc-select-name">${a.name}</span>
+            <span class="acc-select-bal">${fmt(a.balance)}원</span>
+          </div>`).join('')}
+        <div class="acc-select-row ${selToAccId===null?'sel':''}" onclick="__selToAcc(null)">
+          <div class="acc-select-radio ${selToAccId===null?'on':''}"></div>
+          <span class="acc-select-name" style="color:var(--text2)">외부 저축 (연동 없음)</span>
+        </div>
+      </div>` : '';
+    const prevName = document.getElementById('m-txname')?.value||'';
+    const prevAmt = document.getElementById('m-txamt')?.value||'';
+    const prevDay = document.getElementById('m-txday')?.value||new Date().getDate();
+    const prevCat = document.getElementById('m-cat')?.value||'';
+    document.getElementById('modal-area').innerHTML = `
+      <div class="modal-bg">
+        <div class="modal">
+          <div class="modal-title">내역 추가</div>
+          <div class="type-btns">
+            ${['income','expense','saving'].map(t=>`<button class="type-btn ${selType===t?'sel-'+t:''}" onclick="__changeTxType('${t}')">${TYPE_LABEL[t]}</button>`).join('')}
+          </div>
+          <div class="field"><label>카테고리</label>
+            <select id="m-cat">${(CATS[selType]||[]).map(c=>`<option ${c===prevCat?'selected':''}>${c}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>항목명</label><input id="m-txname" placeholder="예) 4월 월급" value="${prevName}"></div>
+          <div class="field"><label>금액 (원)</label><input type="number" id="m-txamt" placeholder="0" value="${prevAmt}" inputmode="numeric"></div>
+          <div class="field"><label>날짜 (일)</label><input type="number" id="m-txday" value="${prevDay}" min="1" max="31" inputmode="numeric"></div>
+          <div class="field"><label>${selType==='income'?'입금 통장':selType==='expense'?'출금 통장':'출금 통장'}</label>${accOpts}</div>
+          ${toAccOpts}
+          <div class="btn-row">
+            <button class="btn-cancel" onclick="closeModal()">취소</button>
+            <button class="btn-save" onclick="__doAddTx()">추가</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  window.__selAcc = id => { selAccId=id; if(selType==='saving'&&selToAccId===id) selToAccId=null; buildModal(); };
+  window.__selToAcc = id => { selToAccId=id; buildModal(); };
+  window.__changeTxType = t => { selType=t; if(t!=='saving') selToAccId=null; buildModal(); };
+  window.__doAddTx = () => {
+    const cat = document.getElementById('m-cat')?.value||'기타';
+    const name = document.getElementById('m-txname')?.value.trim();
+    const amount = parseInt(document.getElementById('m-txamt')?.value)||0;
+    const day = parseInt(document.getElementById('m-txday')?.value)||1;
+    if(!name){ showToast('항목명을 입력해주세요'); return; }
+    if(!amount){ showToast('금액을 입력해주세요'); return; }
+    const newTx = {id:Date.now(), type:selType, cat, name, amount, month:state.selectedMonth, day, accId:selAccId};
+    if(selType==='saving'&&selToAccId) newTx.toAccId=selToAccId;
+    state.transactions.push(newTx);
+    recompute(); saveState();
+    const an = selAccId ? accName(selAccId) : '';
+    const msg = selType==='saving'&&selToAccId
+      ? `저축 완료 · ${an} → ${accName(selToAccId)} ${fmt(amount)}원`
+      : selType==='income' ? `수입 등록 · ${an} +${fmt(amount)}원`
+      : `지출 등록 · ${an} -${fmt(amount)}원`;
+    closeModal(); showToast(msg); render();
+  };
+  buildModal();
+}
+
+function showModal(html) {
+  document.getElementById('modal-area').innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+}
+function closeModal() { document.getElementById('modal-area').innerHTML=''; }
+
+render();
+</script>
+</body>
+</html>
